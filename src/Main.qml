@@ -1211,7 +1211,8 @@ ApplicationWindow {
             rightPadding: 8
             topPadding: 0
             bottomPadding: 0
-            Material.elevation: 8
+            // The theme's [app] chrome: no drop shadow when it says none.
+            Material.elevation: backend.appShadow ? 8 : 0
             // Reaches here from either field or the buttons beside them.
             Keys.onEscapePressed: function(event) {
                 win.closeSearch();
@@ -1219,7 +1220,7 @@ ApplicationWindow {
             }
 
             background: Rectangle {
-                radius: 9
+                radius: backend.appRadius
                 color: win.panelColor
             }
 

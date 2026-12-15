@@ -63,8 +63,8 @@ Dialog {
     background: Rectangle {
         color: root.darkMode ? "#181818" : "#fbfbfb"
         border.color: root.darkMode ? "#343434" : "#d8d8d8"
-        border.width: 1
-        radius: 0
+        border.width: backend.appBorderWidth
+        radius: backend.appRadius
     }
 
     header: ColumnLayout {

@@ -51,7 +51,8 @@ Dialog {
     background: Rectangle {
         color: root.darkMode ? "#1a1a1a" : "#ffffff"
         border.color: root.darkMode ? "#343434" : "#d8d8d8"
-        radius: 0
+        border.width: backend.appBorderWidth
+        radius: backend.appRadius
     }
 
     contentItem: Column {

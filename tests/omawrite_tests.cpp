@@ -1824,6 +1824,59 @@ private slots:
                 != QColor(QStringLiteral("#0c0b0c")));
     }
 
+    // The staged shell.toml's [app] section carries the chrome every Omarchy
+    // app shares; it rides the same reload as the colors.
+    void takesTheAppChromeFromTheTheme() {
+        QTemporaryDir homeDirectory;
+        QVERIFY(homeDirectory.isValid());
+
+        const QByteArray originalHome = qgetenv("HOME");
+        struct HomeRestorer {
+            QByteArray value;
+            ~HomeRestorer() { qputenv("HOME", value); }
+        } restoreHome{originalHome};
+        QVERIFY(qputenv("HOME", homeDirectory.path().toUtf8()));
+
+        const QString themeDirectory = homeDirectory.path()
+            + QStringLiteral("/.local/state/omarchy/current/theme");
+        QVERIFY(QDir().mkpath(themeDirectory));
+
+        Backend backend;
+        QVERIFY(qputenv("HOME", homeDirectory.path().toUtf8()));
+        const auto reloadWith = [&backend, &themeDirectory](const QByteArray &shell) {
+            QFile shellFile(themeDirectory + QStringLiteral("/shell.toml"));
+            QVERIFY(shellFile.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text));
+            shellFile.write(shell);
+            shellFile.close();
+            // setDarkMode reloads the theme, the shell.toml tokens included.
+            backend.setDarkMode(!backend.darkMode());
+        };
+
+        // Without the section the app keeps its old chrome: square corners,
+        // no border, its usual shadows.
+        QCOMPARE(backend.appRadius(), 0);
+        QCOMPARE(backend.appBorderWidth(), 0);
+        QCOMPARE(backend.appShadow(), true);
+
+        reloadWith("[app]\nradius = 2\nborder-width = 2\nshadow = false\n");
+        QCOMPARE(backend.appRadius(), 2);
+        QCOMPARE(backend.appBorderWidth(), 2);
+        QCOMPARE(backend.appShadow(), false);
+
+        // Quoted values and a trailing comment count; a key the section
+        // omits takes its default.
+        reloadWith("[bar]\nbackground = \"#111111\"\n\n[app]\nradius = \"5\" # rounder\n");
+        QCOMPARE(backend.appRadius(), 5);
+        QCOMPARE(backend.appBorderWidth(), 0);
+        QCOMPARE(backend.appShadow(), true);
+
+        // A theme switch that drops the section falls back again.
+        reloadWith("[font]\nbase-size = 12\n");
+        QCOMPARE(backend.appRadius(), 0);
+        QCOMPARE(backend.appBorderWidth(), 0);
+        QCOMPARE(backend.appShadow(), true);
+    }
+
     void rendersBoldItalicRuns() {
         const QString text = QStringLiteral("a ***word*** b");
         const auto markup = MarkdownHighlighter::inlineMarkup(text);

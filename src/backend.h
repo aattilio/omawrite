@@ -34,6 +34,11 @@ class Backend : public QObject {
     Q_PROPERTY(QString themeSelection READ themeSelection NOTIFY themeColorsChanged)
     Q_PROPERTY(QString themeSelectionForeground READ themeSelectionForeground NOTIFY themeColorsChanged)
     Q_PROPERTY(QString themePanelBackground READ themePanelBackground NOTIFY themeColorsChanged)
+    // The shell's shared chrome tokens ([app] in the staged shell.toml),
+    // followed live with the colors.
+    Q_PROPERTY(int appRadius READ appRadius NOTIFY themeColorsChanged)
+    Q_PROPERTY(int appBorderWidth READ appBorderWidth NOTIFY themeColorsChanged)
+    Q_PROPERTY(bool appShadow READ appShadow NOTIFY themeColorsChanged)
     Q_PROPERTY(QString editorFont READ editorFont WRITE setEditorFont NOTIFY editorFontChanged)
     Q_PROPERTY(QStringList availableFonts READ availableFonts CONSTANT)
 
@@ -61,6 +66,9 @@ public:
     QString themeSelection() const { return m_themeSelection; }
     QString themePanelBackground() const { return m_themePanelBackground; }
     QString themeSelectionForeground() const { return m_themeSelectionForeground; }
+    int appRadius() const { return m_appRadius; }
+    int appBorderWidth() const { return m_appBorderWidth; }
+    bool appShadow() const { return m_appShadow; }
     QString editorFont() const { return m_editorFont; }
     void setEditorFont(const QString &family);
     QStringList availableFonts() const;
@@ -206,6 +214,9 @@ private:
     QString m_themeSelection;
     QString m_themePanelBackground;
     QString m_themeSelectionForeground;
+    int m_appRadius = 0;
+    int m_appBorderWidth = 0;
+    bool m_appShadow = true;
     QString m_editorFont;
     QFileSystemWatcher m_themeWatcher;
     QTimer m_themeReloadTimer;

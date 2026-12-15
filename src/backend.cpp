@@ -1202,6 +1202,69 @@ QString Backend::tomlValue(const QString &text) {
     return close < 0 ? value : value.mid(1, close - 1);
 }
 
+// The shell's shared chrome tokens: [app] in the staged shell.toml, next to
+// colors.toml. Quoted, bare and commented values all count; a key the section
+// omits takes its default, and with no section at all the app keeps the
+// behavior it had: square corners, no border, and its usual shadows.
+struct AppChrome {
+    int radius = 0;
+    int borderWidth = 0;
+    bool shadow = true;
+    bool present = false;
+};
+
+static AppChrome readAppChrome(const QString &path) {
+    AppChrome chrome;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+        return chrome;
+
+    bool inApp = false;
+    bool seen = false;
+    QTextStream in(&file);
+    while (!in.atEnd()) {
+        const QString line = in.readLine().trimmed();
+        if (line.isEmpty() || line.startsWith(QLatin1Char('#')))
+            continue;
+        if (line.startsWith(QLatin1Char('['))) {
+            inApp = line == QLatin1String("[app]");
+            continue;
+        }
+        if (!inApp)
+            continue;
+
+        const int equals = line.indexOf(QLatin1Char('='));
+        if (equals < 0)
+            continue;
+        const QString key = line.left(equals).trimmed();
+        const QString value = Backend::tomlValue(line.mid(equals + 1));
+
+        if (key == QLatin1String("radius")) {
+            bool ok = false;
+            const int radius = value.toInt(&ok);
+            if (ok && radius >= 0) {
+                chrome.radius = radius;
+                seen = true;
+            }
+        } else if (key == QLatin1String("border-width")) {
+            bool ok = false;
+            const int width = value.toInt(&ok);
+            if (ok && width >= 0) {
+                chrome.borderWidth = width;
+                seen = true;
+            }
+        } else if (key == QLatin1String("shadow")) {
+            const QString flag = value.toLower();
+            if (flag == QLatin1String("true") || flag == QLatin1String("false")) {
+                chrome.shadow = flag == QLatin1String("true");
+                seen = true;
+            }
+        }
+    }
+    chrome.present = seen;
+    return chrome;
+}
+
 void Backend::loadOmarchyTheme() {
     const QString colorsPath = QDir::homePath()
         + QStringLiteral("/.local/state/omarchy/current/theme/colors.toml");
@@ -1313,8 +1376,21 @@ void Backend::loadOmarchyTheme() {
     const QStringList colors{m_themeBackground, m_themeForeground, m_themeAccent,
                              m_themeSelection, m_themeSelectionForeground,
                              m_themePanelBackground};
-    if (colors != previousColors)
+
+    // The shell's chrome tokens ride the same reload as the colors.
+    const AppChrome app = readAppChrome(QDir::homePath()
+        + QStringLiteral("/.local/state/omarchy/current/theme/shell.toml"));
+    const int appRadius = app.present ? app.radius : 0;
+    const int appBorderWidth = app.present ? app.borderWidth : 0;
+    const bool appShadow = app.present ? app.shadow : true;
+
+    if (colors != previousColors || appRadius != m_appRadius
+            || appBorderWidth != m_appBorderWidth || appShadow != m_appShadow) {
+        m_appRadius = appRadius;
+        m_appBorderWidth = appBorderWidth;
+        m_appShadow = appShadow;
         emit themeColorsChanged();
+    }
 }
 
 void Backend::watchOmarchyTheme() {
@@ -1326,6 +1402,7 @@ void Backend::watchOmarchyTheme() {
         + QStringLiteral("/.local/state/omarchy/current");
     const QString themeDir = currentDir + QStringLiteral("/theme");
     const QString colorsPath = themeDir + QStringLiteral("/colors.toml");
+    const QString shellPath = themeDir + QStringLiteral("/shell.toml");
 
     if (QDir(currentDir).exists())
         m_themeWatcher.addPath(currentDir);
@@ -1333,6 +1410,8 @@ void Backend::watchOmarchyTheme() {
         m_themeWatcher.addPath(themeDir);
     if (QFile::exists(colorsPath))
         m_themeWatcher.addPath(colorsPath);
+    if (QFile::exists(shellPath))
+        m_themeWatcher.addPath(shellPath);
 }
 
 QUrl Backend::suggestedSaveUrl() const {

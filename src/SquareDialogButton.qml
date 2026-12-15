@@ -62,7 +62,8 @@ Button {
     background: Rectangle {
         implicitWidth: 88
         implicitHeight: 34
-        radius: 0
+        radius: Math.min(4, backend.appRadius)
+        border.width: backend.appBorderWidth
         color: control.primary
             ? (control.down ? Qt.darker(control.activeColor, 1.15)
                             : control.hovered ? Qt.lighter(control.activeColor, 1.1) : control.activeColor)

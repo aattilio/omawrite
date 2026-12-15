@@ -45,7 +45,7 @@ Popup {
     focus: true
     padding: 8
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
-    Material.elevation: 8
+    Material.elevation: backend.appShadow ? 8 : 0
 
     onAboutToShow: {
         filterField.text = "";
@@ -55,7 +55,7 @@ Popup {
     }
 
     background: Rectangle {
-        radius: 9
+        radius: backend.appRadius
         color: picker.panelColor
     }
 
@@ -126,7 +126,7 @@ Popup {
                 onClicked: picker.choose(modelData)
 
                 background: Rectangle {
-                    radius: 5
+                    radius: Math.min(5, backend.appRadius)
                     color: picker.highlightColor
                     opacity: row.highlighted ? 0.22 : (row.hovered ? 0.12 : 0)
                 }
